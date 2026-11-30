@@ -37,6 +37,12 @@
   .stock.out { color: #B3261E; }
   .qty button:disabled { opacity: .35; cursor: not-allowed; }
   .hero { width: 100%; border-radius: 16px 16px 0 0; display: block; }
+  .zone-ok { background: #1E3A2B; color: #BFE8CF; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; margin-top: 10px; }
+  .zone-out { background: #3A2E1E; color: #F5D9A8; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; margin-top: 10px; }
+  .zone-err { background: #3A2323; color: #F5C6C6; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; margin-top: 10px; }
+  .geo-btn { margin-top: 8px; padding: 10px 14px; border-radius: 10px; border: 1px solid #A8D8C8; background: #222222; color: #A8D8C8; font-size: 15px; cursor: pointer; }
+  .delivery label { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 8px 0; }
+  .delivery label.disabled { opacity: .45; }
 </style>
 </head>
 <body>
@@ -46,7 +52,7 @@
     <h1>Pedido de chelas</h1>
     <p class="sub"><b>Cervecería Chilango Banzai</b> — Cerveza artesanal, CDMX.<br>
     Elige tus cervezas y el total se calcula solo. Entrega en <b>3 días hábiles</b>.</p>
-    <div class="note">$ <b>$95</b> por cerveza. Si pides <b>6 o más</b>, quedan en <b>$75</b> cada una.<br>Envío: <b>$150</b>.</div>
+    <div class="note">$ <b>$95</b> por cerveza. Si pides <b>6 o más</b>, quedan en <b>$75</b> cada una.<br>Envío: <b>$150</b>.<br>Entrega a domicilio dentro de un radio de <b>8 km</b> desde la Col. Juárez. Si estás fuera de la zona, puedes recoger tu pedido en <b>Metro San Pedro de los Pinos, Línea 7</b>.</div>
   </div>
 
   <form id="form" onsubmit="return false;">
@@ -76,7 +82,16 @@
       <label for="telefono">Número de teléfono (WhatsApp) *</label>
       <input type="tel" id="telefono" required>
       <label for="direccion">Dirección de entrega *</label>
-      <textarea id="direccion" required></textarea>
+      <textarea id="direccion" required placeholder="Calle, número, colonia, alcaldía, CDMX"></textarea>
+      <button class="geo-btn" id="geoBtn" type="button">Usar mi ubicación actual</button>
+      <div id="zoneBox" class="hidden"></div>
+      <div id="deliveryBox" class="hidden">
+        <label>¿Cómo quieres recibir tu pedido? *</label>
+        <div class="delivery">
+          <label id="optDomicilio"><input type="radio" name="entrega" value="domicilio" checked> Entrega a domicilio ($150 de envío)</label>
+          <label id="optMetro"><input type="radio" name="entrega" value="metro"> Recoger en Metro San Pedro de los Pinos, Línea 7</label>
+        </div>
+      </div>
       <label>Método de pago *</label>
       <div class="pay">
         <label><input type="radio" name="metodo" value="Efectivo a contraentrega" checked> Efectivo a contraentrega</label>
@@ -132,6 +147,87 @@ function loadStock() {
     .then(data => { if (data && data.inventory) { Object.assign(available, data.inventory); renderStock(); update(); } else { throw new Error('sin inventario'); } })
     .catch(() => { document.getElementById('stockNote').textContent = 'No se pudo cargar la disponibilidad. Inténtalo de nuevo.'; });
 }
+// ---- Zona de entrega: círculo de 8 km con centro en Col. Juárez ----
+const ZONE_CENTER = { lat: 19.42814, lon: -99.15619 }; // Col. Juárez, entre Centro y Condesa
+const ZONE_RADIUS_KM = 8;
+const METRO_STATION = 'Metro San Pedro de los Pinos, Línea 7'; // <-- confirmar estación con Rodrigo
+let zoneState = { status: 'unknown', distanceKm: null };
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371, toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function showZone() {
+  const box = document.getElementById('zoneBox');
+  const dBox = document.getElementById('deliveryBox');
+  const optDom = document.getElementById('optDomicilio');
+  const optMetro = document.getElementById('optMetro');
+  box.classList.remove('hidden');
+  dBox.classList.remove('hidden');
+  if (zoneState.status === 'inside') {
+    box.className = 'zone-ok';
+    box.innerHTML = 'Estás <b>dentro de la zona de entrega</b> (' + zoneState.distanceKm.toFixed(1) + ' km del centro). Te lo llevamos a domicilio.';
+    optDom.classList.remove('disabled');
+    optDom.querySelector('input').disabled = false;
+    optDom.querySelector('input').checked = true;
+    optMetro.querySelector('input').disabled = false;
+  } else if (zoneState.status === 'outside') {
+    box.className = 'zone-out';
+    box.innerHTML = 'Tu dirección está <b>fuera de la zona de entrega</b> (' + zoneState.distanceKm.toFixed(1) + ' km del centro). Te ofrecemos recoger tu pedido en <b>' + METRO_STATION + '</b>.';
+    optDom.classList.add('disabled');
+    optDom.querySelector('input').disabled = true;
+    optMetro.querySelector('input').disabled = false;
+    optMetro.querySelector('input').checked = true;
+  } else {
+    box.className = 'zone-err';
+    box.innerHTML = 'No pudimos verificar tu zona con esa dirección. Revisa que esté completa (calle, número, colonia, CDMX) o usa tu ubicación actual. Tu pedido se registrará y te confirmaremos la entrega por WhatsApp.';
+    optDom.classList.remove('disabled');
+    optDom.querySelector('input').disabled = false;
+    optDom.querySelector('input').checked = true;
+  }
+}
+function checkZoneCoords(lat, lon) {
+  const d = haversineKm(lat, lon, ZONE_CENTER.lat, ZONE_CENTER.lon);
+  zoneState = { status: d <= ZONE_RADIUS_KM ? 'inside' : 'outside', distanceKm: d };
+  showZone();
+}
+let geoTimer = null;
+function geocodeAddress(q) {
+  const box = document.getElementById('zoneBox');
+  box.classList.remove('hidden');
+  box.className = 'note';
+  box.textContent = 'Verificando tu zona…';
+  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=mx&viewbox=-99.36,19.25,-98.95,19.60&bounded=1&q=' + encodeURIComponent(q + ', Ciudad de México'))
+    .then(r => r.json())
+    .then(res => {
+      if (res && res.length > 0) { checkZoneCoords(parseFloat(res[0].lat), parseFloat(res[0].lon)); }
+      else { zoneState = { status: 'unknown', distanceKm: null }; showZone(); }
+    })
+    .catch(() => { zoneState = { status: 'unknown', distanceKm: null }; showZone(); });
+}
+document.getElementById('direccion').addEventListener('input', e => {
+  clearTimeout(geoTimer);
+  const v = e.target.value.trim();
+  if (v.length < 10) return;
+  geoTimer = setTimeout(() => geocodeAddress(v), 900);
+});
+document.getElementById('geoBtn').addEventListener('click', () => {
+  if (!navigator.geolocation) { alert('Tu navegador no permite usar la ubicación.'); return; }
+  const box = document.getElementById('zoneBox');
+  box.classList.remove('hidden'); box.className = 'note'; box.textContent = 'Obteniendo tu ubicación…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lon)
+      .then(r => r.json())
+      .then(res => { if (res && res.display_name) document.getElementById('direccion').value = res.display_name; })
+      .catch(() => {});
+    checkZoneCoords(lat, lon);
+  }, () => {
+    box.className = 'zone-err';
+    box.textContent = 'No pudimos obtener tu ubicación. Escribe tu dirección para verificar la zona.';
+  });
+});
 function businessDays(date, days) {
   const d = new Date(date); let added = 0;
   while (added < days) { d.setDate(d.getDate() + 1); const day = d.getDay(); if (day !== 0 && day !== 6) added++; }
@@ -190,7 +286,13 @@ document.getElementById('submitBtn').addEventListener('click', () => {
   const btn = document.getElementById('submitBtn');
   btn.disabled = true; btn.textContent = 'Enviando…';
   const send = (proof) => {
-    const payload = { nombre, telefono, direccion, metodo, Kashberry: qty.Kashberry, Mishcoalt: qty.Mishcoalt, Juliete: qty.Juliete, SleepyCat: qty.SleepyCat, proof };
+    const entrega = document.querySelector('input[name=entrega]:checked');
+    const modo = entrega ? entrega.value : 'domicilio';
+    const dist = zoneState.distanceKm != null ? zoneState.distanceKm.toFixed(1) + ' km del centro' : 'distancia sin verificar';
+    const notas = modo === 'metro'
+      ? 'Entrega: recoger en ' + METRO_STATION + ' (' + dist + ', fuera de zona)'
+      : 'Entrega: a domicilio (' + dist + (zoneState.status === 'inside' ? ', dentro de zona' : zoneState.status === 'outside' ? ', fuera de zona' : ', zona sin verificar') + ')';
+    const payload = { nombre, telefono, direccion, metodo, notas, Kashberry: qty.Kashberry, Mishcoalt: qty.Mishcoalt, Juliete: qty.Juliete, SleepyCat: qty.SleepyCat, proof };
     fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
       .then(r => r.json())
       .then(res => {
@@ -200,6 +302,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
         s.classList.remove('hidden');
         document.getElementById('successText').innerHTML =
           '<b>' + res.totalBeers + ' cervezas — Total: $' + res.total + '</b><br>Entrega estimada: <b>' + res.delivery + '</b>' +
+          (modo === 'metro' ? '<br>Recoge tu pedido en <b>' + METRO_STATION + '</b>. Te escribiremos para coordinar el día y la hora.' : '') +
           (res.metodo === 'Tarjeta débito o crédito' ? '<br>Te escribiremos para enviarte el link de pago.' : '') +
           (res.metodo === 'Depósito o transferencia' ? '<br>Verificaremos tu comprobante.' : '');
         window.scrollTo(0, 0);
