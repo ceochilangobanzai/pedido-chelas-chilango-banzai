@@ -52,7 +52,7 @@
     <h1>Pedido de chelas</h1>
     <p class="sub"><b>Cervecería Chilango Banzai</b> — Cerveza artesanal, CDMX.<br>
     Elige tus cervezas y el total se calcula solo. Entrega en <b>3 días hábiles</b>.</p>
-    <div class="note">$ <b>$95</b> por cerveza. Si pides <b>6 o más</b>, quedan en <b>$75</b> cada una.<br>Envío: <b>$150</b>.<br>Entrega a domicilio dentro de un radio de <b>8 km</b> desde la Col. Juárez. Si estás fuera de la zona, puedes recoger tu pedido en <b>Metro San Pedro de los Pinos, Revolución, Colegio Militar o Chabacano</b>.</div>
+    <div class="note"><b>$95</b> por cerveza. Si pides <b>6 o más</b>, quedan en <b>$75</b> cada una.</div>
   </div>
 
   <form id="form" onsubmit="return false;">
@@ -70,7 +70,7 @@
       <div id="lines"></div>
       <div class="total-row"><span>Precio por cerveza</span><span id="t-unit">$95</span></div>
       <div class="total-row"><span>Subtotal</span><span id="t-sub">$0</span></div>
-      <div class="total-row"><span>Envío</span><span>$150</span></div>
+      <div class="total-row"><span>Envío</span><span id="t-ship">$150</span></div>
       <div class="total-row grand"><span>Total a pagar</span><span id="t-total">$150</span></div>
       <p class="sub" style="margin:10px 0 0;">Fecha estimada de entrega: <b id="t-delivery">—</b></p>
     </div>
@@ -89,7 +89,7 @@
         <label>¿Cómo quieres recibir tu pedido? *</label>
         <div class="delivery">
           <label id="optDomicilio"><input type="radio" name="entrega" value="domicilio" checked> Entrega a domicilio ($150 de envío)</label>
-          <label id="optMetro"><input type="radio" name="entrega" value="metro"> Recoger en metro</label>
+          <label id="optMetro"><input type="radio" name="entrega" value="metro"> Recoger en metro (+$50)</label>
         </div>
         <label for="metroStation" id="metroLabel" class="hidden">¿En qué estación recoges?</label>
         <select id="metroStation" class="hidden">
@@ -165,7 +165,7 @@ function updateMetroSelect() {
   document.getElementById('metroStation').classList.toggle('hidden', !show);
   document.getElementById('metroLabel').classList.toggle('hidden', !show);
 }
-document.querySelectorAll('input[name=entrega]').forEach(r => r.addEventListener('change', updateMetroSelect));
+document.querySelectorAll('input[name=entrega]').forEach(r => r.addEventListener('change', () => { updateMetroSelect(); update(); }));
 let zoneState = { status: 'unknown', distanceKm: null };
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371, toRad = d => d * Math.PI / 180;
@@ -250,11 +250,18 @@ function businessDays(date, days) {
   return d;
 }
 function fmt(d) { return d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+const ENVIO_DOMICILIO = 150, ENVIO_METRO = 50;
+function shippingFee() {
+  const m = document.querySelector('input[name=entrega]:checked');
+  return (m && m.value === 'metro') ? ENVIO_METRO : ENVIO_DOMICILIO;
+}
 function update() {
   const total = qty.Kashberry + qty.Mishcoalt + qty.Juliete + qty.SleepyCat;
   const unit = total >= 6 ? 75 : 95;
   const sub = total * unit;
-  const grand = sub + 150;
+  const ship = shippingFee();
+  const grand = sub + ship;
+  document.getElementById('t-ship').textContent = '$' + ship;
   document.getElementById('t-unit').textContent = '$' + unit;
   document.getElementById('t-sub').textContent = '$' + sub;
   document.getElementById('t-total').textContent = '$' + grand;
@@ -308,7 +315,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
     const notas = modo === 'metro'
       ? 'Entrega: recoger en ' + getMetroStation() + ' (' + dist + ', fuera de zona)'
       : 'Entrega: a domicilio (' + dist + (zoneState.status === 'inside' ? ', dentro de zona' : zoneState.status === 'outside' ? ', fuera de zona' : ', zona sin verificar') + ')';
-    const payload = { nombre, telefono, direccion, metodo, notas, Kashberry: qty.Kashberry, Mishcoalt: qty.Mishcoalt, Juliete: qty.Juliete, SleepyCat: qty.SleepyCat, proof };
+    const payload = { nombre, telefono, direccion, metodo, entrega: modo, notas, Kashberry: qty.Kashberry, Mishcoalt: qty.Mishcoalt, Juliete: qty.Juliete, SleepyCat: qty.SleepyCat, proof };
     fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
       .then(r => r.json())
       .then(res => {
