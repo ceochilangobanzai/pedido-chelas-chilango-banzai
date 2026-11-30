@@ -52,7 +52,7 @@
     <h1>Pedido de chelas</h1>
     <p class="sub"><b>Cervecería Chilango Banzai</b> — Cerveza artesanal, CDMX.<br>
     Elige tus cervezas y el total se calcula solo. Entrega en <b>3 días hábiles</b>.</p>
-    <div class="note">$ <b>$95</b> por cerveza. Si pides <b>6 o más</b>, quedan en <b>$75</b> cada una.<br>Envío: <b>$150</b>.<br>Entrega a domicilio dentro de un radio de <b>8 km</b> desde la Col. Juárez. Si estás fuera de la zona, puedes recoger tu pedido en <b>Metro San Pedro de los Pinos, Línea 7</b>.</div>
+    <div class="note">$ <b>$95</b> por cerveza. Si pides <b>6 o más</b>, quedan en <b>$75</b> cada una.<br>Envío: <b>$150</b>.<br>Entrega a domicilio dentro de un radio de <b>8 km</b> desde la Col. Juárez. Si estás fuera de la zona, puedes recoger tu pedido en <b>Metro San Pedro de los Pinos, Revolución, Colegio Militar o Chabacano</b>.</div>
   </div>
 
   <form id="form" onsubmit="return false;">
@@ -89,8 +89,15 @@
         <label>¿Cómo quieres recibir tu pedido? *</label>
         <div class="delivery">
           <label id="optDomicilio"><input type="radio" name="entrega" value="domicilio" checked> Entrega a domicilio ($150 de envío)</label>
-          <label id="optMetro"><input type="radio" name="entrega" value="metro"> Recoger en Metro San Pedro de los Pinos, Línea 7</label>
+          <label id="optMetro"><input type="radio" name="entrega" value="metro"> Recoger en metro</label>
         </div>
+        <label for="metroStation" id="metroLabel" class="hidden">¿En qué estación recoges?</label>
+        <select id="metroStation" class="hidden">
+          <option>Metro San Pedro de los Pinos, Línea 7</option>
+          <option>Metro Revolución, Línea 2</option>
+          <option>Metro Colegio Militar, Línea 2</option>
+          <option>Metro Chabacano, Líneas 2 y 8</option>
+        </select>
       </div>
       <label>Método de pago *</label>
       <div class="pay">
@@ -150,7 +157,15 @@ function loadStock() {
 // ---- Zona de entrega: círculo de 8 km con centro en Col. Juárez ----
 const ZONE_CENTER = { lat: 19.42814, lon: -99.15619 }; // Col. Juárez, entre Centro y Condesa
 const ZONE_RADIUS_KM = 8;
-const METRO_STATION = 'Metro San Pedro de los Pinos, Línea 7'; // <-- confirmar estación con Rodrigo
+const METRO_STATIONS = ['Metro San Pedro de los Pinos, Línea 7', 'Metro Revolución, Línea 2', 'Metro Colegio Militar, Línea 2', 'Metro Chabacano, Líneas 2 y 8'];
+function getMetroStation() { const s = document.getElementById('metroStation'); return s ? s.value : METRO_STATIONS[0]; }
+function updateMetroSelect() {
+  const metro = document.querySelector('input[name=entrega]:checked');
+  const show = metro && metro.value === 'metro';
+  document.getElementById('metroStation').classList.toggle('hidden', !show);
+  document.getElementById('metroLabel').classList.toggle('hidden', !show);
+}
+document.querySelectorAll('input[name=entrega]').forEach(r => r.addEventListener('change', updateMetroSelect));
 let zoneState = { status: 'unknown', distanceKm: null };
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371, toRad = d => d * Math.PI / 180;
@@ -174,7 +189,7 @@ function showZone() {
     optMetro.querySelector('input').disabled = false;
   } else if (zoneState.status === 'outside') {
     box.className = 'zone-out';
-    box.innerHTML = 'Tu dirección está <b>fuera de la zona de entrega</b> (' + zoneState.distanceKm.toFixed(1) + ' km del centro). Te ofrecemos recoger tu pedido en <b>' + METRO_STATION + '</b>.';
+    box.innerHTML = 'Tu dirección está <b>fuera de la zona de entrega</b> (' + zoneState.distanceKm.toFixed(1) + ' km del centro). Te ofrecemos recoger tu pedido en <b>Metro San Pedro de los Pinos, Revolución, Colegio Militar o Chabacano</b>. Elige la estación abajo.';
     optDom.classList.add('disabled');
     optDom.querySelector('input').disabled = true;
     optMetro.querySelector('input').disabled = false;
@@ -186,6 +201,7 @@ function showZone() {
     optDom.querySelector('input').disabled = false;
     optDom.querySelector('input').checked = true;
   }
+  updateMetroSelect();
 }
 function checkZoneCoords(lat, lon) {
   const d = haversineKm(lat, lon, ZONE_CENTER.lat, ZONE_CENTER.lon);
@@ -290,7 +306,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
     const modo = entrega ? entrega.value : 'domicilio';
     const dist = zoneState.distanceKm != null ? zoneState.distanceKm.toFixed(1) + ' km del centro' : 'distancia sin verificar';
     const notas = modo === 'metro'
-      ? 'Entrega: recoger en ' + METRO_STATION + ' (' + dist + ', fuera de zona)'
+      ? 'Entrega: recoger en ' + getMetroStation() + ' (' + dist + ', fuera de zona)'
       : 'Entrega: a domicilio (' + dist + (zoneState.status === 'inside' ? ', dentro de zona' : zoneState.status === 'outside' ? ', fuera de zona' : ', zona sin verificar') + ')';
     const payload = { nombre, telefono, direccion, metodo, notas, Kashberry: qty.Kashberry, Mishcoalt: qty.Mishcoalt, Juliete: qty.Juliete, SleepyCat: qty.SleepyCat, proof };
     fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
@@ -302,7 +318,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
         s.classList.remove('hidden');
         document.getElementById('successText').innerHTML =
           '<b>' + res.totalBeers + ' cervezas — Total: $' + res.total + '</b><br>Entrega estimada: <b>' + res.delivery + '</b>' +
-          (modo === 'metro' ? '<br>Recoge tu pedido en <b>' + METRO_STATION + '</b>. Te escribiremos para coordinar el día y la hora.' : '') +
+          (modo === 'metro' ? '<br>Recoge tu pedido en <b>' + getMetroStation() + '</b>. Te escribiremos para coordinar el día y la hora.' : '') +
           (res.metodo === 'Tarjeta débito o crédito' ? '<br>Te escribiremos para enviarte el link de pago.' : '') +
           (res.metodo === 'Depósito o transferencia' ? '<br>Verificaremos tu comprobante.' : '');
         window.scrollTo(0, 0);
