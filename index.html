@@ -21,10 +21,13 @@
   .qty output { min-width: 24px; text-align: center; font-size: 18px; font-weight: bold; }
   label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 14px; }
   input[type=text], input[type=tel], textarea, select { width: 100%; padding: 12px; border: 1px solid #555; border-radius: 10px; font-size: 16px; font-family: inherit; background: #333333; color: #F2E6C9; }
+  input:disabled { opacity: .55; }
   textarea { min-height: 64px; resize: vertical; }
   .pay label { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 8px 0; }
+  .pay label.disabled { opacity: .45; }
   .total-row { display: flex; justify-content: space-between; padding: 6px 0; }
   .total-row.grand { font-size: 20px; font-weight: bold; border-top: 2px solid #A8D8C8; margin-top: 8px; padding-top: 12px; }
+  .total-row.discount { color: #A8D8C8; }
   .note { background: #3A3320; color: #F2E6C9; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
   .btn { width: 100%; padding: 16px; border: none; border-radius: 12px; background: #A8D8C8; color: #111111; font-size: 18px; font-weight: bold; cursor: pointer; }
   .btn:disabled { opacity: .6; cursor: wait; }
@@ -43,6 +46,9 @@
   .geo-btn { margin-top: 8px; padding: 10px 14px; border-radius: 10px; border: 1px solid #A8D8C8; background: #222222; color: #A8D8C8; font-size: 15px; cursor: pointer; }
   .delivery label { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 8px 0; }
   .delivery label.disabled { opacity: .45; }
+  .kit-btn { padding: 10px 16px; border-radius: 10px; border: 1px solid #A8D8C8; background: #222222; color: #A8D8C8; font-size: 15px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+  .kit-btn.selected { background: #A8D8C8; color: #111111; }
+  .kit-btn:disabled { opacity: .35; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -51,8 +57,8 @@
   <div class="card">
     <h1>Pedido de chelas</h1>
     <p class="sub"><b>Cervecería Chilango Banzai</b> — Cerveza artesanal, CDMX.<br>
-    Elige tus cervezas y el total se calcula solo. Entrega en <b>3 días hábiles</b>.</p>
-    <div class="note"><b>$95</b> por cerveza. Si pides <b>6 o más</b>, quedan en <b>$75</b> cada una.</div>
+    Elige tus cervezas. El total con envío se calcula al poner tu dirección. Entrega en <b>3 días hábiles</b>.</p>
+    <div class="note"><b>$85</b> por cerveza. Si pides <b>6 o más</b>, quedan en <b>$75</b> cada una.</div>
   </div>
 
   <form id="form" onsubmit="return false;">
@@ -62,25 +68,30 @@
       <div class="beer"><div><b>Mishcoalt</b><span>Porter con café canela y vainilla</span><span class="stock" id="s-Mishcoalt">Disponible: —</span></div><div class="qty"><button type="button" data-beer="Mishcoalt" data-d="-1">−</button><output id="q-Mishcoalt">0</output><button type="button" data-beer="Mishcoalt" data-d="1">+</button></div></div>
       <div class="beer"><div><b>Juliete</b><span>Altbier</span><span class="stock" id="s-Juliete">Disponible: —</span></div><div class="qty"><button type="button" data-beer="Juliete" data-d="-1">−</button><output id="q-Juliete">0</output><button type="button" data-beer="Juliete" data-d="1">+</button></div></div>
       <div class="beer"><div><b>Sleepy Cat</b><span>Blond ale</span><span class="stock" id="s-SleepyCat">Disponible: —</span></div><div class="qty"><button type="button" data-beer="SleepyCat" data-d="-1">−</button><output id="q-SleepyCat">0</output><button type="button" data-beer="SleepyCat" data-d="1">+</button></div></div>
+      <div class="beer hidden" id="kitRow"><div><b>Kit degustación</b><span>4 cervezas, una de cada una. Envío gratis.</span><span class="stock">$380</span></div><div class="qty"><button type="button" class="kit-btn" id="kitBtn">Elegir kit</button></div></div>
+      <p class="sub hidden" id="kitNote" style="margin:12px 0 0;">El kit degustación ($380, envío gratis) estará disponible cuando haya stock de las 4 cervezas.</p>
       <p class="sub" id="stockNote" style="margin:12px 0 0;">Cargando disponibilidad…</p>
     </div>
 
     <div class="card">
       <h2>Tu pedido</h2>
       <div id="lines"></div>
-      <div class="total-row"><span>Precio por cerveza</span><span id="t-unit">$95</span></div>
-      <div class="total-row"><span>Subtotal</span><span id="t-sub">$0</span></div>
-      <div class="total-row"><span>Envío</span><span id="t-ship">$150</span></div>
-      <div class="total-row grand"><span>Total a pagar</span><span id="t-total">$150</span></div>
+      <div class="total-row"><span>Precio por cerveza</span><span id="t-unit">$85</span></div>
+      <div class="total-row"><span>Subtotal de cervezas</span><span id="t-sub">$0</span></div>
+      <div class="total-row discount hidden" id="row-discount"><span>Descuento primer pedido (−15%)</span><span id="t-discount">−$0</span></div>
+      <div class="total-row hidden" id="row-ship"><span>Envío</span><span id="t-ship">—</span></div>
+      <div class="total-row grand hidden" id="row-total"><span>Total a pagar</span><span id="t-total">—</span></div>
+      <p class="sub" id="totalNote" style="margin:10px 0 0;">Pon tu dirección abajo para ver el envío y el total.</p>
       <p class="sub" style="margin:10px 0 0;">Fecha estimada de entrega: <b id="t-delivery">—</b></p>
     </div>
 
     <div class="card">
       <h2>Tus datos</h2>
-      <label for="nombre">Nombre de quien recoge *</label>
-      <input type="text" id="nombre" required>
       <label for="telefono">Número de teléfono (WhatsApp) *</label>
       <input type="tel" id="telefono" required>
+      <p class="sub hidden" id="firstOrderNote" style="margin:6px 0 0; color:#A8D8C8;">¡Es tu primer pedido! Si pides 8 o más cervezas tienes 15% de descuento en las cervezas.</p>
+      <label for="nombre">Nombre de quien recibe *</label>
+      <input type="text" id="nombre" required>
       <label for="direccion">Dirección de entrega *</label>
       <textarea id="direccion" required placeholder="Calle, número, colonia, alcaldía, CDMX"></textarea>
       <button class="geo-btn" id="geoBtn" type="button">Usar mi ubicación actual</button>
@@ -88,9 +99,10 @@
       <div id="deliveryBox" class="hidden">
         <label>¿Cómo quieres recibir tu pedido? *</label>
         <div class="delivery">
-          <label id="optDomicilio"><input type="radio" name="entrega" value="domicilio" checked> Entrega a domicilio ($150 de envío)</label>
-          <label id="optMetro"><input type="radio" name="entrega" value="metro"> Recoger en metro ($50)</label>
+          <label id="optDomicilio"><input type="radio" name="entrega" value="domicilio" checked> <span id="lblDomicilio">Entrega a domicilio</span></label>
+          <label id="optMetro"><input type="radio" name="entrega" value="metro"> <span id="lblMetro">Recoger en metro ($50)</span></label>
         </div>
+        <p class="sub hidden" id="oneBeerNote" style="margin:6px 0 0;">Con 1 cerveza la entrega es solo en metro.</p>
         <label for="metroStation" id="metroLabel" class="hidden">¿En qué estación recoges?</label>
         <select id="metroStation" class="hidden">
           <option>Metro San Pedro de los Pinos, Línea 7</option>
@@ -99,19 +111,22 @@
           <option>Metro Chabacano, Líneas 2 y 8</option>
         </select>
       </div>
+      <label for="codigo">Código de descuento</label>
+      <input type="text" id="codigo" disabled placeholder="Próximamente">
       <label>Método de pago *</label>
       <div class="pay">
-        <label><input type="radio" name="metodo" value="Efectivo a contraentrega" checked> Efectivo a contraentrega</label>
-        <label><input type="radio" name="metodo" value="Depósito o transferencia"> Depósito o transferencia</label>
+        <label id="optCash"><input type="radio" name="metodo" value="Efectivo a contraentrega"> Efectivo a contraentrega</label>
+        <label><input type="radio" name="metodo" value="Depósito o transferencia" checked> Depósito o transferencia</label>
         <label><input type="radio" name="metodo" value="Tarjeta débito o crédito"> Tarjeta débito o crédito</label>
       </div>
+      <p class="sub hidden" id="payNote" style="margin:6px 0 0;">El pago en efectivo solo está disponible para entrega en metro.</p>
       <div id="proofBox" class="hidden">
         <div class="note" style="margin-bottom:12px;"><b>Datos para tu transferencia:</b><br>
         Banco: <b>BBVA</b><br>
         Cuenta: <b>150 122 8395</b><br>
         CLABE: <b>012 180 01501228395 4</b><br>
         Nombre: <b>Rodrigo Olivares Solís</b><br>
-        Monto a transferir: <b id="t-transfer">$150</b></div>
+        Monto a transferir: <b id="t-transfer">—</b></div>
         <label for="proof">Comprobante de pago (foto) *</label>
         <input type="file" id="proof" accept="image/*">
         <img id="preview" class="preview hidden" alt="Comprobante">
@@ -135,6 +150,13 @@ const qty = { Kashberry: 0, Mishcoalt: 0, Juliete: 0, SleepyCat: 0 };
 const labels = { Kashberry: 'Kashberry', Mishcoalt: 'Mishcoalt', Juliete: 'Juliete', SleepyCat: 'Sleepy Cat' };
 const available = { Kashberry: 0, Mishcoalt: 0, Juliete: 0, 'Sleepy Cat': 0 };
 let stockAvailable = false;
+let kitSelected = false;
+let kitAvailable = false;
+let firstOrder = null; // null = sin verificar, true = primer pedido, false = ya pidió antes
+let addressReady = false;
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbyTWbkNCh4NdmU3DOrWOnQR_F9eL9wkJVW81t2ABJSLfr86mGjjbN5kAuTw_s9DFbktOA/exec';
+
 function renderStock() {
   Object.keys(qty).forEach(k => {
     const avail = available[labels[k]] || 0;
@@ -147,18 +169,24 @@ function renderStock() {
     ? 'Solo puedes pedir hasta la cantidad disponible de cada cerveza.'
     : 'Por el momento no hay cervezas disponibles. En cuanto actualicemos el inventario podrás pedir.';
   stockAvailable = any;
+  kitAvailable = ['Kashberry', 'Mishcoalt', 'Juliete', 'Sleepy Cat'].every(b => (available[b] || 0) >= 1);
+  document.getElementById('kitRow').classList.toggle('hidden', !kitAvailable);
+  document.getElementById('kitNote').classList.toggle('hidden', kitAvailable);
+  if (!kitAvailable && kitSelected) { kitSelected = false; syncKitUI(); }
   refreshSubmit();
 }
-const API_URL = 'https://script.google.com/macros/s/AKfycbyTWbkNCh4NdmU3DOrWOnQR_F9eL9wkJVW81t2ABJSLfr86mGjjbN5kAuTw_s9DFbktOA/exec';
 function loadStock() {
   fetch(API_URL + '?action=inventory')
     .then(r => r.json())
     .then(data => { if (data && data.inventory) { Object.assign(available, data.inventory); renderStock(); update(); } else { throw new Error('sin inventario'); } })
     .catch(() => { document.getElementById('stockNote').textContent = 'No se pudo cargar la disponibilidad. Inténtalo de nuevo.'; });
 }
+
 // ---- Zona de entrega: círculo de 8 km con centro en Col. Juárez ----
-const ZONE_CENTER = { lat: 19.42814, lon: -99.15619 }; // Col. Juárez, entre Centro y Condesa
+// El envío por distancia se calcula desde la ESM del IPN (Colegio Militar).
+const ZONE_CENTER = { lat: 19.42814, lon: -99.15619 }; // Col. Juárez
 const ZONE_RADIUS_KM = 8;
+const ESM = { lat: 19.4514668, lon: -99.1676492 }; // ESM del IPN, Colegio Militar
 const METRO_STATIONS = ['Metro San Pedro de los Pinos, Línea 7', 'Metro Revolución, Línea 2', 'Metro Colegio Militar, Línea 2', 'Metro Chabacano, Líneas 2 y 8'];
 function getMetroStation() { const s = document.getElementById('metroStation'); return s ? s.value : METRO_STATIONS[0]; }
 function updateMetroSelect() {
@@ -167,47 +195,115 @@ function updateMetroSelect() {
   document.getElementById('metroStation').classList.toggle('hidden', !show);
   document.getElementById('metroLabel').classList.toggle('hidden', !show);
 }
-document.querySelectorAll('input[name=entrega]').forEach(r => r.addEventListener('change', () => { updateMetroSelect(); update(); }));
-let zoneState = { status: 'unknown', distanceKm: null };
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371, toRad = d => d * Math.PI / 180;
   const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
 }
+let zoneState = { status: 'unknown', distanceKm: null, distanceESM: null };
+
+// ---- Envío por distancia desde la ESM (línea recta) ----
+// 2-5 cervezas: <5 km $75, 5-9 km $100, >9 km $150. 6-7: <5 km $75, >=5 km $100.
+// 8 o más: $50 a domicilio. Kit: gratis. Metro: $50 (1-7), gratis (8+ o kit).
+// Sin distancia conocida se cobra la banda más cara.
+function shippingFee(modo, totalBeers, distESM, isKit) {
+  if (isKit) return 0;
+  if (modo === 'metro') return totalBeers >= 8 ? 0 : 50;
+  if (totalBeers <= 1) return null; // 1 cerveza solo en metro
+  if (totalBeers >= 8) return 50;
+  const d = (distESM == null || isNaN(distESM)) ? 99 : distESM;
+  if (totalBeers >= 6) return d < 5 ? 75 : 100;
+  return d < 5 ? 75 : (d <= 9 ? 100 : 150);
+}
+
+function totalBeers() {
+  if (kitSelected) return 4;
+  return qty.Kashberry + qty.Mishcoalt + qty.Juliete + qty.SleepyCat;
+}
+function beerSubtotal() {
+  if (kitSelected) return 380;
+  const t = totalBeers();
+  return t * (t >= 6 ? 75 : 85);
+}
+function discountAmount() {
+  if (kitSelected) return 0;
+  if (firstOrder !== true) return 0;
+  const t = totalBeers();
+  if (t < 8) return 0;
+  return Math.round(beerSubtotal() * 0.15);
+}
+function getModo() {
+  const m = document.querySelector('input[name=entrega]:checked');
+  return m ? m.value : 'domicilio';
+}
+
+function refreshDeliveryOptions() {
+  const t = totalBeers();
+  const optDom = document.getElementById('optDomicilio');
+  const optMetro = document.getElementById('optMetro');
+  const domInput = optDom.querySelector('input');
+  const metroInput = optMetro.querySelector('input');
+  const oneBeer = !kitSelected && t === 1;
+  const outside = zoneState.status === 'outside';
+  const domDisabled = outside || oneBeer;
+  optDom.classList.toggle('disabled', domDisabled);
+  domInput.disabled = domDisabled;
+  optMetro.classList.remove('disabled');
+  metroInput.disabled = false;
+  if (domDisabled && domInput.checked) metroInput.checked = true;
+  document.getElementById('oneBeerNote').classList.toggle('hidden', !oneBeer);
+  // Etiquetas con el envío vigente
+  const ship = shippingFee(getModo(), t, zoneState.distanceESM, kitSelected);
+  const shipDom = shippingFee('domicilio', t, zoneState.distanceESM, kitSelected);
+  const shipMetro = shippingFee('metro', t, zoneState.distanceESM, kitSelected);
+  document.getElementById('lblDomicilio').textContent = addressReady
+    ? (shipDom == null ? 'Entrega a domicilio (solo en metro con 1 cerveza)' : 'Entrega a domicilio ($' + shipDom + ' de envío)')
+    : 'Entrega a domicilio (se calcula con tu dirección)';
+  document.getElementById('lblMetro').textContent = shipMetro === 0 ? 'Recoger en metro (gratis)' : 'Recoger en metro ($50)';
+  updateMetroSelect();
+  refreshPaymentOptions();
+}
+
+function refreshPaymentOptions() {
+  const modo = getModo();
+  const cashLabel = document.getElementById('optCash');
+  const cashInput = cashLabel.querySelector('input');
+  const cashDisabled = modo !== 'metro';
+  cashLabel.classList.toggle('disabled', cashDisabled);
+  cashInput.disabled = cashDisabled;
+  document.getElementById('payNote').classList.toggle('hidden', !cashDisabled);
+  if (cashDisabled && cashInput.checked) {
+    document.querySelector('input[name=metodo][value="Depósito o transferencia"]').checked = true;
+    document.getElementById('proofBox').classList.remove('hidden');
+  }
+  refreshSubmit();
+}
+
 function showZone() {
   const box = document.getElementById('zoneBox');
   const dBox = document.getElementById('deliveryBox');
-  const optDom = document.getElementById('optDomicilio');
-  const optMetro = document.getElementById('optMetro');
   box.classList.remove('hidden');
   dBox.classList.remove('hidden');
+  addressReady = true;
   if (zoneState.status === 'inside') {
     box.className = 'zone-ok';
     box.innerHTML = 'Estás <b>dentro de la zona de entrega</b> (' + zoneState.distanceKm.toFixed(1) + ' km del centro). Te lo llevamos a domicilio.';
-    optDom.classList.remove('disabled');
-    optDom.querySelector('input').disabled = false;
-    optDom.querySelector('input').checked = true;
-    optMetro.querySelector('input').disabled = false;
   } else if (zoneState.status === 'outside') {
     box.className = 'zone-out';
     box.innerHTML = 'Tu dirección está <b>fuera de la zona de entrega</b> (' + zoneState.distanceKm.toFixed(1) + ' km del centro). Te ofrecemos recoger tu pedido en <b>Metro San Pedro de los Pinos, Revolución, Colegio Militar o Chabacano</b>. Elige la estación abajo.';
-    optDom.classList.add('disabled');
-    optDom.querySelector('input').disabled = true;
-    optMetro.querySelector('input').disabled = false;
-    optMetro.querySelector('input').checked = true;
+    document.querySelector('input[name=entrega][value=metro]').checked = true;
   } else {
     box.className = 'zone-err';
     box.innerHTML = 'No pudimos verificar tu zona con esa dirección. Revisa que esté completa (calle, número, colonia, CDMX) o usa tu ubicación actual. Tu pedido se registrará y te confirmaremos la entrega por WhatsApp.';
-    optDom.classList.remove('disabled');
-    optDom.querySelector('input').disabled = false;
-    optDom.querySelector('input').checked = true;
   }
-  updateMetroSelect();
+  refreshDeliveryOptions();
+  update();
 }
 function checkZoneCoords(lat, lon) {
   const d = haversineKm(lat, lon, ZONE_CENTER.lat, ZONE_CENTER.lon);
-  zoneState = { status: d <= ZONE_RADIUS_KM ? 'inside' : 'outside', distanceKm: d };
+  const dESM = haversineKm(lat, lon, ESM.lat, ESM.lon);
+  zoneState = { status: d <= ZONE_RADIUS_KM ? 'inside' : 'outside', distanceKm: d, distanceESM: dESM };
   showZone();
 }
 let geoTimer = null;
@@ -220,9 +316,9 @@ function geocodeAddress(q) {
     .then(r => r.json())
     .then(res => {
       if (res && res.length > 0) { checkZoneCoords(parseFloat(res[0].lat), parseFloat(res[0].lon)); }
-      else { zoneState = { status: 'unknown', distanceKm: null }; showZone(); }
+      else { zoneState = { status: 'unknown', distanceKm: null, distanceESM: null }; showZone(); }
     })
-    .catch(() => { zoneState = { status: 'unknown', distanceKm: null }; showZone(); });
+    .catch(() => { zoneState = { status: 'unknown', distanceKm: null, distanceESM: null }; showZone(); });
 }
 document.getElementById('direccion').addEventListener('input', e => {
   clearTimeout(geoTimer);
@@ -246,44 +342,111 @@ document.getElementById('geoBtn').addEventListener('click', () => {
     box.textContent = 'No pudimos obtener tu ubicación. Escribe tu dirección para verificar la zona.';
   });
 });
+
+// ---- Primer pedido: 15% de descuento sobre las cervezas (8 o más) ----
+function normalizePhone(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.length > 10) {
+    if (d.indexOf('521') === 0) d = d.slice(3);
+    else if (d.indexOf('52') === 0) d = d.slice(2);
+    else if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
+  }
+  if (d.length > 10) d = d.slice(-10);
+  return d;
+}
+let phoneTimer = null;
+function checkFirstOrder() {
+  const phone = normalizePhone(document.getElementById('telefono').value);
+  firstOrder = null;
+  document.getElementById('firstOrderNote').classList.add('hidden');
+  if (phone.length < 10) { update(); return; }
+  fetch(API_URL + '?action=checkPhone&phone=' + encodeURIComponent(phone))
+    .then(r => r.json())
+    .then(data => {
+      firstOrder = data && data.ok === true ? !data.hasOrdered : null;
+      document.getElementById('firstOrderNote').classList.toggle('hidden', firstOrder !== true);
+      update();
+    })
+    .catch(() => { firstOrder = null; update(); });
+}
+document.getElementById('telefono').addEventListener('input', () => {
+  clearTimeout(phoneTimer);
+  phoneTimer = setTimeout(checkFirstOrder, 800);
+});
+
 function businessDays(date, days) {
   const d = new Date(date); let added = 0;
   while (added < days) { d.setDate(d.getDate() + 1); const day = d.getDay(); if (day !== 0 && day !== 6) added++; }
   return d;
 }
 function fmt(d) { return d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
-const ENVIO_DOMICILIO = 150, ENVIO_METRO = 50;
-function shippingFee() {
-  const m = document.querySelector('input[name=entrega]:checked');
-  return (m && m.value === 'metro') ? ENVIO_METRO : ENVIO_DOMICILIO;
-}
+
 function update() {
-  const total = qty.Kashberry + qty.Mishcoalt + qty.Juliete + qty.SleepyCat;
-  const unit = total >= 6 ? 75 : 95;
-  const sub = total * unit;
-  const ship = shippingFee();
-  const grand = sub + ship;
-  document.getElementById('t-ship').textContent = '$' + ship;
+  const t = totalBeers();
+  const unit = kitSelected ? 95 : (t >= 6 ? 75 : 85);
+  const sub = beerSubtotal();
+  const disc = discountAmount();
+  const modo = getModo();
+  const ship = addressReady ? shippingFee(modo, t, zoneState.distanceESM, kitSelected) : null;
+  const grand = ship == null ? null : (sub - disc + ship);
   document.getElementById('t-unit').textContent = '$' + unit;
   document.getElementById('t-sub').textContent = '$' + sub;
-  document.getElementById('t-total').textContent = '$' + grand;
-  document.getElementById('t-transfer').textContent = '$' + grand;
+  document.getElementById('t-discount').textContent = '−$' + disc;
+  document.getElementById('row-discount').classList.toggle('hidden', !(addressReady && disc > 0));
+  document.getElementById('row-ship').classList.toggle('hidden', ship == null);
+  document.getElementById('row-total').classList.toggle('hidden', grand == null);
+  if (ship != null) {
+    document.getElementById('t-ship').textContent = ship === 0 ? 'Gratis' : '$' + ship;
+    document.getElementById('t-total').textContent = '$' + grand;
+    document.getElementById('t-transfer').textContent = '$' + grand;
+  } else {
+    document.getElementById('t-ship').textContent = '—';
+    document.getElementById('t-total').textContent = '—';
+    document.getElementById('t-transfer').textContent = '—';
+  }
+  document.getElementById('totalNote').classList.toggle('hidden', addressReady);
   document.getElementById('t-delivery').textContent = fmt(businessDays(new Date(), 3));
   const lines = document.getElementById('lines');
-  lines.innerHTML = total === 0
-    ? '<p class="sub">Aún no elegiste cervezas.</p>'
-    : Object.keys(qty).filter(k => qty[k] > 0).map(k =>
-        '<div class="total-row"><span>' + labels[k] + ' × ' + qty[k] + '</span><span>$' + (qty[k] * unit) + '</span></div>').join('');
+  if (kitSelected) {
+    lines.innerHTML = '<div class="total-row"><span>Kit degustación × 1</span><span>$380</span></div>';
+  } else if (t === 0) {
+    lines.innerHTML = '<p class="sub">Aún no elegiste cervezas.</p>';
+  } else {
+    lines.innerHTML = Object.keys(qty).filter(k => qty[k] > 0).map(k =>
+      '<div class="total-row"><span>' + labels[k] + ' × ' + qty[k] + '</span><span>$' + (qty[k] * unit) + '</span></div>').join('');
+  }
+  refreshDeliveryOptions();
 }
-document.querySelectorAll('.qty button').forEach(b => {
+
+function syncKitUI() {
+  const btn = document.getElementById('kitBtn');
+  btn.textContent = kitSelected ? 'Quitar kit' : 'Elegir kit';
+  btn.classList.toggle('selected', kitSelected);
+  const anyBeer = qty.Kashberry + qty.Mishcoalt + qty.Juliete + qty.SleepyCat > 0;
+  btn.disabled = !kitSelected && anyBeer;
+  document.querySelectorAll('.qty button[data-beer]').forEach(b => { b.disabled = kitSelected; });
+}
+document.getElementById('kitBtn').addEventListener('click', () => {
+  if (!kitAvailable) return;
+  kitSelected = !kitSelected;
+  if (kitSelected) {
+    Object.keys(qty).forEach(k => { qty[k] = 0; document.getElementById('q-' + k).textContent = '0'; });
+  }
+  syncKitUI();
+  update();
+});
+document.querySelectorAll('.qty button[data-beer]').forEach(b => {
   b.addEventListener('click', () => {
+    if (kitSelected) return;
     const k = b.dataset.beer;
     const max = available[labels[k]] || 0;
     qty[k] = Math.max(0, Math.min(max, qty[k] + parseInt(b.dataset.d, 10)));
     document.getElementById('q-' + k).textContent = qty[k];
+    syncKitUI();
     update();
   });
 });
+document.querySelectorAll('input[name=entrega]').forEach(r => r.addEventListener('change', () => { updateMetroSelect(); update(); }));
 document.querySelectorAll('input[name=metodo]').forEach(r => {
   r.addEventListener('change', () => {
     document.getElementById('proofBox').classList.toggle('hidden', r.value !== 'Depósito o transferencia' || !r.checked);
@@ -317,25 +480,39 @@ function refreshSubmit() {
 document.getElementById('submitBtn').addEventListener('click', () => {
   const err = document.getElementById('error');
   err.classList.add('hidden');
-  const total = qty.Kashberry + qty.Mishcoalt + qty.Juliete + qty.SleepyCat;
-  if (total === 0) { err.textContent = 'Elige al menos una cerveza.'; err.classList.remove('hidden'); return; }
+  const t = totalBeers();
+  if (t === 0) { err.textContent = 'Elige al menos una cerveza.'; err.classList.remove('hidden'); return; }
   const nombre = document.getElementById('nombre').value.trim();
   const telefono = document.getElementById('telefono').value.trim();
   const direccion = document.getElementById('direccion').value.trim();
   if (!nombre || !telefono || !direccion) { err.textContent = 'Faltan nombre, teléfono o dirección.'; err.classList.remove('hidden'); return; }
+  const modo = getModo();
+  if (modo === 'domicilio' && !kitSelected && t <= 1) { err.textContent = 'Con 1 cerveza la entrega es solo en metro.'; err.classList.remove('hidden'); return; }
   const metodo = document.querySelector('input[name=metodo]:checked').value;
+  if (metodo === 'Efectivo a contraentrega' && modo !== 'metro') { err.textContent = 'El pago en efectivo solo está disponible para entrega en metro.'; err.classList.remove('hidden'); return; }
   const file = document.getElementById('proof').files[0];
   if (metodo === 'Depósito o transferencia' && !file) { err.textContent = 'Sube la foto de tu comprobante.'; err.classList.remove('hidden'); return; }
   const btn = document.getElementById('submitBtn');
   btn.disabled = true; btn.textContent = 'Enviando…';
   const send = (proof) => {
-    const entrega = document.querySelector('input[name=entrega]:checked');
-    const modo = entrega ? entrega.value : 'domicilio';
     const dist = zoneState.distanceKm != null ? zoneState.distanceKm.toFixed(1) + ' km del centro' : 'distancia sin verificar';
+    const distESM = zoneState.distanceESM != null ? zoneState.distanceESM.toFixed(1) + ' km de la ESM' : 'distancia ESM sin verificar';
     const notas = modo === 'metro'
-      ? 'Entrega: recoger en ' + getMetroStation() + ' (' + dist + ', fuera de zona)'
-      : 'Entrega: a domicilio (' + dist + (zoneState.status === 'inside' ? ', dentro de zona' : zoneState.status === 'outside' ? ', fuera de zona' : ', zona sin verificar') + ')';
-    const payload = { nombre, telefono, direccion, metodo, entrega: modo, notas, Kashberry: qty.Kashberry, Mishcoalt: qty.Mishcoalt, Juliete: qty.Juliete, SleepyCat: qty.SleepyCat, proof };
+      ? 'Entrega: recoger en ' + getMetroStation() + ' (' + dist + '; ' + distESM + ')'
+      : 'Entrega: a domicilio (' + dist + '; ' + distESM + (zoneState.status === 'inside' ? ', dentro de zona' : zoneState.status === 'outside' ? ', fuera de zona' : ', zona sin verificar') + ')';
+    const payload = {
+      nombre, telefono, direccion, metodo, entrega: modo, notas,
+      Kashberry: kitSelected ? 1 : qty.Kashberry,
+      Mishcoalt: kitSelected ? 1 : qty.Mishcoalt,
+      Juliete: kitSelected ? 1 : qty.Juliete,
+      SleepyCat: kitSelected ? 1 : qty.SleepyCat,
+      kit: kitSelected,
+      distanciaESM: zoneState.distanceESM,
+      distanciaCentro: zoneState.distanceKm,
+      primerPedido: firstOrder === true,
+      descuento: discountAmount(),
+      proof
+    };
     fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
       .then(r => r.json())
       .then(res => {
@@ -344,7 +521,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
         const s = document.getElementById('success');
         s.classList.remove('hidden');
         document.getElementById('successText').innerHTML =
-          '<b>' + res.totalBeers + ' cervezas — Total: $' + res.total + '</b><br>Entrega estimada: <b>' + res.delivery + '</b>' +
+          '<b>' + (res.kit ? 'Kit degustación (4 cervezas)' : res.totalBeers + ' cervezas') + ' — Total: $' + res.total + '</b><br>Entrega estimada: <b>' + res.delivery + '</b>' +
           (modo === 'metro' ? '<br>Recoge tu pedido en <b>' + getMetroStation() + '</b>. Te escribiremos para coordinar el día y la hora.' : '') +
           (res.metodo === 'Tarjeta débito o crédito' ? '<br>Te escribiremos para enviarte el link de pago.' : '') +
           (res.metodo === 'Depósito o transferencia' ? '<br>Verificaremos tu comprobante.' : '');
@@ -364,6 +541,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
     send(null);
   }
 });
+syncKitUI();
 update();
 loadStock();
 </script>
