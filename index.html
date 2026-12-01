@@ -89,7 +89,7 @@
         <label>¿Cómo quieres recibir tu pedido? *</label>
         <div class="delivery">
           <label id="optDomicilio"><input type="radio" name="entrega" value="domicilio" checked> Entrega a domicilio ($150 de envío)</label>
-          <label id="optMetro"><input type="radio" name="entrega" value="metro"> Recoger en metro (+$50)</label>
+          <label id="optMetro"><input type="radio" name="entrega" value="metro"> Recoger en metro ($50)</label>
         </div>
         <label for="metroStation" id="metroLabel" class="hidden">¿En qué estación recoges?</label>
         <select id="metroStation" class="hidden">
@@ -134,6 +134,7 @@
 const qty = { Kashberry: 0, Mishcoalt: 0, Juliete: 0, SleepyCat: 0 };
 const labels = { Kashberry: 'Kashberry', Mishcoalt: 'Mishcoalt', Juliete: 'Juliete', SleepyCat: 'Sleepy Cat' };
 const available = { Kashberry: 0, Mishcoalt: 0, Juliete: 0, 'Sleepy Cat': 0 };
+let stockAvailable = false;
 function renderStock() {
   Object.keys(qty).forEach(k => {
     const avail = available[labels[k]] || 0;
@@ -145,7 +146,8 @@ function renderStock() {
   document.getElementById('stockNote').textContent = any
     ? 'Solo puedes pedir hasta la cantidad disponible de cada cerveza.'
     : 'Por el momento no hay cervezas disponibles. En cuanto actualicemos el inventario podrás pedir.';
-  document.getElementById('submitBtn').disabled = !any;
+  stockAvailable = any;
+  refreshSubmit();
 }
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTWbkNCh4NdmU3DOrWOnQR_F9eL9wkJVW81t2ABJSLfr86mGjjbN5kAuTw_s9DFbktOA/exec';
 function loadStock() {
@@ -285,15 +287,33 @@ document.querySelectorAll('.qty button').forEach(b => {
 document.querySelectorAll('input[name=metodo]').forEach(r => {
   r.addEventListener('change', () => {
     document.getElementById('proofBox').classList.toggle('hidden', r.value !== 'Depósito o transferencia' || !r.checked);
+    refreshSubmit();
   });
 });
 document.getElementById('proof').addEventListener('change', e => {
   const f = e.target.files[0];
-  if (!f) return;
-  const img = document.getElementById('preview');
-  img.src = URL.createObjectURL(f);
-  img.classList.remove('hidden');
+  if (f) {
+    const img = document.getElementById('preview');
+    img.src = URL.createObjectURL(f);
+    img.classList.remove('hidden');
+  }
+  refreshSubmit();
 });
+// El pedido no se puede enviar sin comprobante cuando el pago es por transferencia.
+function refreshSubmit() {
+  const metodo = document.querySelector('input[name=metodo]:checked');
+  const file = document.getElementById('proof').files[0];
+  const needProof = metodo && metodo.value === 'Depósito o transferencia' && !file;
+  const btn = document.getElementById('submitBtn');
+  const err = document.getElementById('error');
+  btn.disabled = !stockAvailable || needProof;
+  if (needProof) {
+    err.textContent = 'Sube la foto de tu comprobante para poder enviar el pedido.';
+    err.classList.remove('hidden');
+  } else if (err.textContent === 'Sube la foto de tu comprobante para poder enviar el pedido.') {
+    err.classList.add('hidden');
+  }
+}
 document.getElementById('submitBtn').addEventListener('click', () => {
   const err = document.getElementById('error');
   err.classList.add('hidden');
