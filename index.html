@@ -74,18 +74,6 @@
     </div>
 
     <div class="card">
-      <h2>Tu pedido</h2>
-      <div id="lines"></div>
-      <div class="total-row"><span>Precio por cerveza</span><span id="t-unit">$85</span></div>
-      <div class="total-row"><span>Subtotal de cervezas</span><span id="t-sub">$0</span></div>
-      <div class="total-row discount hidden" id="row-discount"><span>Descuento primer pedido (−15%)</span><span id="t-discount">−$0</span></div>
-      <div class="total-row hidden" id="row-ship"><span>Envío</span><span id="t-ship">—</span></div>
-      <div class="total-row grand hidden" id="row-total"><span>Total a pagar</span><span id="t-total">—</span></div>
-      <p class="sub" id="totalNote" style="margin:10px 0 0;">Pon tu dirección abajo para ver el envío y el total.</p>
-      <p class="sub" style="margin:10px 0 0;">Fecha estimada de entrega: <b id="t-delivery">—</b></p>
-    </div>
-
-    <div class="card">
       <h2>Tus datos</h2>
       <label for="telefono">Número de teléfono (WhatsApp) *</label>
       <input type="tel" id="telefono" required>
@@ -111,6 +99,22 @@
           <option>Metro Chabacano, Líneas 2 y 8</option>
         </select>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>Tu pedido</h2>
+      <div id="lines"></div>
+      <div class="total-row"><span>Precio por cerveza</span><span id="t-unit">$85</span></div>
+      <div class="total-row"><span>Subtotal de cervezas</span><span id="t-sub">$0</span></div>
+      <div class="total-row discount hidden" id="row-discount"><span>Descuento primer pedido (−15%)</span><span id="t-discount">−$0</span></div>
+      <div class="total-row hidden" id="row-ship"><span>Envío</span><span id="t-ship">—</span></div>
+      <div class="total-row grand hidden" id="row-total"><span>Total a pagar</span><span id="t-total">—</span></div>
+      <p class="sub" id="totalNote" style="margin:10px 0 0;">Pon tu dirección arriba para ver el envío y el total.</p>
+      <p class="sub" style="margin:10px 0 0;">Fecha estimada de entrega: <b id="t-delivery">—</b></p>
+    </div>
+
+    <div class="card">
+      <h2>Pago</h2>
       <label for="codigo">Código de descuento</label>
       <input type="text" id="codigo" disabled placeholder="Próximamente">
       <label>Método de pago *</label>
