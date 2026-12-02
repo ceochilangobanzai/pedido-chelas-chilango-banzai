@@ -158,6 +158,7 @@ let kitSelected = false;
 let kitAvailable = false;
 let firstOrder = null; // null = sin verificar, true = primer pedido, false = ya pidió antes
 let addressReady = false;
+let metroChosenByUser = false; // true solo si el cliente eligió metro teniendo domicilio disponible
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTWbkNCh4NdmU3DOrWOnQR_F9eL9wkJVW81t2ABJSLfr86mGjjbN5kAuTw_s9DFbktOA/exec';
 
@@ -256,6 +257,10 @@ function refreshDeliveryOptions() {
   optMetro.classList.remove('disabled');
   metroInput.disabled = false;
   if (domDisabled && domInput.checked) metroInput.checked = true;
+  // Si el domicilio vuelve a estar disponible y el cambio a metro fue automático
+  // (por 1 cerveza o por estar fuera de zona), regresar a domicilio, la opción
+  // por defecto. No se toca si el cliente eligió metro por su cuenta.
+  if (!domDisabled && metroInput.checked && !metroChosenByUser) domInput.checked = true;
   document.getElementById('oneBeerNote').classList.toggle('hidden', !oneBeer);
   // Etiquetas con el envío vigente
   const ship = shippingFee(getModo(), t, zoneState.distanceESM, kitSelected);
@@ -386,6 +391,9 @@ function businessDays(date, days) {
 function fmt(d) { return d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
 
 function update() {
+  // Resolver la entrega antes de calcular el total, para que el envío
+  // se calcule con la opción vigente (ver refreshDeliveryOptions).
+  refreshDeliveryOptions();
   const t = totalBeers();
   const unit = kitSelected ? 95 : (t >= 6 ? 75 : 85);
   const sub = beerSubtotal();
@@ -419,7 +427,6 @@ function update() {
     lines.innerHTML = Object.keys(qty).filter(k => qty[k] > 0).map(k =>
       '<div class="total-row"><span>' + labels[k] + ' × ' + qty[k] + '</span><span>$' + (qty[k] * unit) + '</span></div>').join('');
   }
-  refreshDeliveryOptions();
 }
 
 function syncKitUI() {
@@ -450,7 +457,7 @@ document.querySelectorAll('.qty button[data-beer]').forEach(b => {
     update();
   });
 });
-document.querySelectorAll('input[name=entrega]').forEach(r => r.addEventListener('change', () => { updateMetroSelect(); update(); }));
+document.querySelectorAll('input[name=entrega]').forEach(r => r.addEventListener('change', () => { metroChosenByUser = r.value === 'metro'; updateMetroSelect(); update(); }));
 document.querySelectorAll('input[name=metodo]').forEach(r => {
   r.addEventListener('change', () => {
     document.getElementById('proofBox').classList.toggle('hidden', r.value !== 'Depósito o transferencia' || !r.checked);
