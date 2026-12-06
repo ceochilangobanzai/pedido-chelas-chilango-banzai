@@ -49,6 +49,19 @@
   .kit-btn { padding: 10px 16px; border-radius: 10px; border: 1px solid #A8D8C8; background: #222222; color: #A8D8C8; font-size: 15px; font-weight: bold; cursor: pointer; white-space: nowrap; }
   .kit-btn.selected { background: #A8D8C8; color: #111111; }
   .kit-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .merch { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #444; align-items: flex-start; }
+  .merch:last-child { border-bottom: none; }
+  .merch img { width: 96px; height: 96px; object-fit: contain; background: #F2E6C9; border-radius: 12px; padding: 6px; flex-shrink: 0; }
+  .merch .thumb2 { display: flex; gap: 8px; margin-top: 8px; }
+  .merch .thumb2 img { width: 60px; height: 60px; }
+  .merch .info { flex: 1; min-width: 0; }
+  .merch b { display: block; font-size: 16px; }
+  .merch span { color: #CCCCCC; font-size: 13px; }
+  .merch .price { color: #F2E6C9; font-weight: bold; font-size: 15px; }
+  .size-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .size-btn { padding: 8px 16px; border-radius: 10px; border: 1px solid #A8D8C8; background: #222222; color: #A8D8C8; font-size: 15px; font-weight: bold; cursor: pointer; }
+  .size-btn.selected { background: #A8D8C8; color: #111111; }
+  .size-btn:disabled { opacity: .35; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -71,6 +84,48 @@
       <div class="beer hidden" id="kitRow"><div><b>Kit degustación</b><span>4 cervezas, una de cada una. Envío gratis.</span><span class="stock">$380</span></div><div class="qty"><button type="button" class="kit-btn" id="kitBtn">Elegir kit</button></div></div>
       <p class="sub hidden" id="kitNote" style="margin:12px 0 0;">El kit degustación ($380, envío gratis) estará disponible cuando haya stock de las 4 cervezas.</p>
       <p class="sub" id="stockNote" style="margin:12px 0 0;">Cargando disponibilidad…</p>
+    </div>
+
+    <div class="card">
+      <h2>Merch — Playeras y totebags</h2>
+      <div class="merch">
+        <img src="merch-playera-negra.png" alt="Playera negra Chilango Banzai">
+        <div class="info">
+          <b>Playera negra</b>
+          <span>Diseño western en la espalda, lúpulo en el pecho. Una tinta crema.</span>
+          <span class="price">$250</span>
+          <div class="size-row">
+            <span>Talla:</span>
+            <button type="button" class="size-btn selected" data-merch-size="L">L</button>
+            <button type="button" class="size-btn" data-merch-size="XL">XL</button>
+          </div>
+          <div class="size-row">
+            <span>Cantidad:</span>
+            <div class="qty"><button type="button" data-merch="shirt" data-d="-1">−</button><output id="q-shirt">0</output><button type="button" data-merch="shirt" data-d="1">+</button></div>
+            <span id="s-shirt">Disponible: 3</span>
+          </div>
+        </div>
+      </div>
+      <div class="merch">
+        <img id="toteImgFrente" src="merch-tote-negra-frase.png" alt="Totebag Chilango Banzai, frente con la frase">
+        <div class="info">
+          <b>Totebag</b>
+          <span>Frente: “A la cheve y a tus besos les rezo”. Reverso: manos en plegaria.</span>
+          <span class="price">$150</span>
+          <div class="thumb2"><img id="toteImgReverso" src="merch-tote-negra-manos.png" alt="Totebag Chilango Banzai, reverso con las manos en plegaria"></div>
+          <div class="size-row">
+            <span>Color:</span>
+            <button type="button" class="size-btn selected" data-merch-color="negra">Negra</button>
+            <button type="button" class="size-btn" data-merch-color="mezclilla">Mezclilla</button>
+          </div>
+          <div class="size-row">
+            <span>Cantidad:</span>
+            <div class="qty"><button type="button" data-merch="tote" data-d="-1">−</button><output id="q-tote">0</output><button type="button" data-merch="tote" data-d="1">+</button></div>
+            <span id="s-tote">Disponible: 3</span>
+          </div>
+        </div>
+      </div>
+      <p class="sub" style="margin:12px 0 0;">Promo: llévate <b>1 playera + 1 totebag + 2 chelas</b> y te damos <b>15% de descuento</b> en ese paquete (−$85.50). Se aplica la promoción que más te convenga, no se suman.</p>
     </div>
 
     <div class="card">
@@ -106,7 +161,9 @@
       <div id="lines"></div>
       <div class="total-row"><span>Precio por cerveza</span><span id="t-unit">$85</span></div>
       <div class="total-row"><span>Subtotal de cervezas</span><span id="t-sub">$0</span></div>
+      <div class="total-row hidden" id="row-merch"><span>Subtotal merch</span><span id="t-merch">$0</span></div>
       <div class="total-row discount hidden" id="row-discount"><span>Descuento primer pedido (−15%)</span><span id="t-discount">−$0</span></div>
+      <div class="total-row discount hidden" id="row-bundle"><span>Promo merch + chelas (−15%)</span><span id="t-bundle">−$0</span></div>
       <div class="total-row hidden" id="row-ship"><span>Envío</span><span id="t-ship">—</span></div>
       <div class="total-row grand hidden" id="row-total"><span>Total a pagar</span><span id="t-total">—</span></div>
       <p class="sub" id="totalNote" style="margin:10px 0 0;">Pon tu dirección arriba para ver el envío y el total.</p>
@@ -160,6 +217,23 @@ let firstOrder = null; // null = sin verificar, true = primer pedido, false = ya
 let addressReady = false;
 let metroChosenByUser = false; // true solo si el cliente eligió metro teniendo domicilio disponible
 
+// ---- Merch: playeras ($250) y totebags ($150) ----
+// Stock en exhibición: 3 por variante (en físico hay 1 de cada una;
+// las demás se hacen dentro de los 3 días hábiles de entrega).
+const SHIRT_PRICE = 250, TOTE_PRICE = 150, MERCH_STOCK = 3;
+const BUNDLE_DISCOUNT = 85.50; // 15% de (250 + 150 + 2 x 85)
+const merch = { shirtSize: 'L', shirtQty: 0, toteColor: 'negra', toteQty: 0 };
+function merchQty() { return merch.shirtQty + merch.toteQty; }
+function merchSubtotal() { return merch.shirtQty * SHIRT_PRICE + merch.toteQty * TOTE_PRICE; }
+function bundleApplies() {
+  return !kitSelected && merch.shirtQty >= 1 && merch.toteQty >= 1 && totalBeers() >= 2;
+}
+function bundleDiscount() { return bundleApplies() ? BUNDLE_DISCOUNT : 0; }
+function fmtMoney(v) {
+  const r = Math.round(v * 100) / 100;
+  return '$' + (Number.isInteger(r) ? r : r.toFixed(2));
+}
+
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTWbkNCh4NdmU3DOrWOnQR_F9eL9wkJVW81t2ABJSLfr86mGjjbN5kAuTw_s9DFbktOA/exec';
 
 function renderStock() {
@@ -211,11 +285,18 @@ let zoneState = { status: 'unknown', distanceKm: null, distanceESM: null };
 // ---- Envío por distancia desde la ESM (línea recta) ----
 // 2-5 cervezas: <5 km $75, 5-9 km $100, >9 km $150. 6-7: <5 km $75, >=5 km $100.
 // 8 o más: $50 a domicilio. Kit: gratis. Metro: $50 (1-7), gratis (8+ o kit).
+// Solo merch (sin cervezas): como la banda de 2-5 cervezas. 1 cerveza + merch
+// a domicilio usa la banda de 2-5. 1 cerveza sola sigue siendo solo en metro.
 // Sin distancia conocida se cobra la banda más cara.
-function shippingFee(modo, totalBeers, distESM, isKit) {
+function shippingFee(modo, totalBeers, distESM, isKit, merchQty) {
   if (isKit) return 0;
   if (modo === 'metro') return totalBeers >= 8 ? 0 : 50;
-  if (totalBeers <= 1) return null; // 1 cerveza solo en metro
+  if (totalBeers === 0) {
+    if (!merchQty || merchQty <= 0) return null;
+    const d0 = (distESM == null || isNaN(distESM)) ? 99 : distESM;
+    return d0 < 5 ? 75 : (d0 <= 9 ? 100 : 150);
+  }
+  if (totalBeers <= 1 && (!merchQty || merchQty <= 0)) return null; // 1 cerveza solo en metro
   if (totalBeers >= 8) return 50;
   const d = (distESM == null || isNaN(distESM)) ? 99 : distESM;
   if (totalBeers >= 6) return d < 5 ? 75 : 100;
@@ -231,12 +312,21 @@ function beerSubtotal() {
   const t = totalBeers();
   return t * (t >= 6 ? 75 : 85);
 }
-function discountAmount() {
+function firstOrderDiscount() {
   if (kitSelected) return 0;
   if (firstOrder !== true) return 0;
   const t = totalBeers();
   if (t < 8) return 0;
   return Math.round(beerSubtotal() * 0.15);
+}
+function discountAmount() {
+  // Las promociones no se suman: se aplica la que más convenga.
+  return Math.max(firstOrderDiscount(), bundleDiscount());
+}
+function discountKind() {
+  if (bundleDiscount() > 0 && bundleDiscount() >= firstOrderDiscount()) return 'bundle';
+  if (firstOrderDiscount() > 0) return 'first';
+  return 'none';
 }
 function getModo() {
   const m = document.querySelector('input[name=entrega]:checked');
@@ -249,7 +339,7 @@ function refreshDeliveryOptions() {
   const optMetro = document.getElementById('optMetro');
   const domInput = optDom.querySelector('input');
   const metroInput = optMetro.querySelector('input');
-  const oneBeer = !kitSelected && t === 1;
+  const oneBeer = !kitSelected && t === 1 && merchQty() === 0;
   const outside = zoneState.status === 'outside';
   const domDisabled = outside || oneBeer;
   optDom.classList.toggle('disabled', domDisabled);
@@ -263,9 +353,9 @@ function refreshDeliveryOptions() {
   if (!domDisabled && metroInput.checked && !metroChosenByUser) domInput.checked = true;
   document.getElementById('oneBeerNote').classList.toggle('hidden', !oneBeer);
   // Etiquetas con el envío vigente
-  const ship = shippingFee(getModo(), t, zoneState.distanceESM, kitSelected);
-  const shipDom = shippingFee('domicilio', t, zoneState.distanceESM, kitSelected);
-  const shipMetro = shippingFee('metro', t, zoneState.distanceESM, kitSelected);
+  const ship = shippingFee(getModo(), t, zoneState.distanceESM, kitSelected, merchQty());
+  const shipDom = shippingFee('domicilio', t, zoneState.distanceESM, kitSelected, merchQty());
+  const shipMetro = shippingFee('metro', t, zoneState.distanceESM, kitSelected, merchQty());
   document.getElementById('lblDomicilio').textContent = addressReady
     ? (shipDom == null ? 'Entrega a domicilio (solo en metro con 1 cerveza)' : 'Entrega a domicilio ($' + shipDom + ' de envío)')
     : 'Entrega a domicilio (se calcula con tu dirección)';
@@ -397,20 +487,26 @@ function update() {
   const t = totalBeers();
   const unit = kitSelected ? 95 : (t >= 6 ? 75 : 85);
   const sub = beerSubtotal();
+  const mSub = merchSubtotal();
   const disc = discountAmount();
+  const kind = discountKind();
   const modo = getModo();
-  const ship = addressReady ? shippingFee(modo, t, zoneState.distanceESM, kitSelected) : null;
-  const grand = ship == null ? null : (sub - disc + ship);
-  document.getElementById('t-unit').textContent = '$' + unit;
-  document.getElementById('t-sub').textContent = '$' + sub;
-  document.getElementById('t-discount').textContent = '−$' + disc;
-  document.getElementById('row-discount').classList.toggle('hidden', !(addressReady && disc > 0));
+  const ship = addressReady ? shippingFee(modo, t, zoneState.distanceESM, kitSelected, merchQty()) : null;
+  const grand = ship == null ? null : (sub + mSub - disc + ship);
+  document.getElementById('t-unit').textContent = t === 0 ? '—' : '$' + unit;
+  document.getElementById('t-sub').textContent = fmtMoney(sub);
+  document.getElementById('t-merch').textContent = fmtMoney(mSub);
+  document.getElementById('row-merch').classList.toggle('hidden', mSub <= 0);
+  document.getElementById('t-discount').textContent = '−' + fmtMoney(firstOrderDiscount());
+  document.getElementById('row-discount').classList.toggle('hidden', !(addressReady && kind === 'first'));
+  document.getElementById('t-bundle').textContent = '−' + fmtMoney(bundleDiscount());
+  document.getElementById('row-bundle').classList.toggle('hidden', !(addressReady && kind === 'bundle'));
   document.getElementById('row-ship').classList.toggle('hidden', ship == null);
   document.getElementById('row-total').classList.toggle('hidden', grand == null);
   if (ship != null) {
-    document.getElementById('t-ship').textContent = ship === 0 ? 'Gratis' : '$' + ship;
-    document.getElementById('t-total').textContent = '$' + grand;
-    document.getElementById('t-transfer').textContent = '$' + grand;
+    document.getElementById('t-ship').textContent = ship === 0 ? 'Gratis' : fmtMoney(ship);
+    document.getElementById('t-total').textContent = fmtMoney(grand);
+    document.getElementById('t-transfer').textContent = fmtMoney(grand);
   } else {
     document.getElementById('t-ship').textContent = '—';
     document.getElementById('t-total').textContent = '—';
@@ -419,14 +515,17 @@ function update() {
   document.getElementById('totalNote').classList.toggle('hidden', addressReady);
   document.getElementById('t-delivery').textContent = fmt(businessDays(new Date(), 3));
   const lines = document.getElementById('lines');
+  let html = '';
   if (kitSelected) {
-    lines.innerHTML = '<div class="total-row"><span>Kit degustación × 1</span><span>$380</span></div>';
-  } else if (t === 0) {
-    lines.innerHTML = '<p class="sub">Aún no elegiste cervezas.</p>';
-  } else {
-    lines.innerHTML = Object.keys(qty).filter(k => qty[k] > 0).map(k =>
-      '<div class="total-row"><span>' + labels[k] + ' × ' + qty[k] + '</span><span>$' + (qty[k] * unit) + '</span></div>').join('');
+    html = '<div class="total-row"><span>Kit degustación × 1</span><span>$380</span></div>';
+  } else if (t > 0) {
+    html = Object.keys(qty).filter(k => qty[k] > 0).map(k =>
+      '<div class="total-row"><span>' + labels[k] + ' × ' + qty[k] + '</span><span>' + fmtMoney(qty[k] * unit) + '</span></div>').join('');
   }
+  if (merch.shirtQty > 0) html += '<div class="total-row"><span>Playera negra ' + merch.shirtSize + ' × ' + merch.shirtQty + '</span><span>' + fmtMoney(merch.shirtQty * SHIRT_PRICE) + '</span></div>';
+  if (merch.toteQty > 0) html += '<div class="total-row"><span>Totebag ' + (merch.toteColor === 'negra' ? 'negra' : 'mezclilla') + ' × ' + merch.toteQty + '</span><span>' + fmtMoney(merch.toteQty * TOTE_PRICE) + '</span></div>';
+  if (!html) html = '<p class="sub">Aún no elegiste cervezas ni merch.</p>';
+  lines.innerHTML = html;
 }
 
 function syncKitUI() {
@@ -434,8 +533,10 @@ function syncKitUI() {
   btn.textContent = kitSelected ? 'Quitar kit' : 'Elegir kit';
   btn.classList.toggle('selected', kitSelected);
   const anyBeer = qty.Kashberry + qty.Mishcoalt + qty.Juliete + qty.SleepyCat > 0;
-  btn.disabled = !kitSelected && anyBeer;
+  btn.disabled = !kitSelected && (anyBeer || merchQty() > 0);
   document.querySelectorAll('.qty button[data-beer]').forEach(b => { b.disabled = kitSelected; });
+  // El kit no se mezcla con merch.
+  document.querySelectorAll('.qty button[data-merch], .size-btn').forEach(b => { b.disabled = kitSelected; });
 }
 document.getElementById('kitBtn').addEventListener('click', () => {
   if (!kitAvailable) return;
@@ -453,6 +554,47 @@ document.querySelectorAll('.qty button[data-beer]').forEach(b => {
     const max = available[labels[k]] || 0;
     qty[k] = Math.max(0, Math.min(max, qty[k] + parseInt(b.dataset.d, 10)));
     document.getElementById('q-' + k).textContent = qty[k];
+    syncKitUI();
+    update();
+  });
+});
+// ---- Merch: talla, color y cantidad (máx. 3 por variante) ----
+document.querySelectorAll('.size-btn[data-merch-size]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (kitSelected) return;
+    merch.shirtSize = b.dataset.merchSize;
+    document.querySelectorAll('.size-btn[data-merch-size]').forEach(x => x.classList.toggle('selected', x === b));
+    update();
+  });
+});
+document.querySelectorAll('.size-btn[data-merch-color]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (kitSelected) return;
+    merch.toteColor = b.dataset.merchColor;
+    document.querySelectorAll('.size-btn[data-merch-color]').forEach(x => x.classList.toggle('selected', x === b));
+    const frente = document.getElementById('toteImgFrente');
+    const reverso = document.getElementById('toteImgReverso');
+    if (merch.toteColor === 'mezclilla') {
+      frente.src = 'merch-tote-mezclilla-frase.png';
+      reverso.src = 'merch-tote-mezclilla-manos.png';
+    } else {
+      frente.src = 'merch-tote-negra-frase.png';
+      reverso.src = 'merch-tote-negra-manos.png';
+    }
+    update();
+  });
+});
+document.querySelectorAll('.qty button[data-merch]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (kitSelected) return;
+    const which = b.dataset.merch;
+    if (which === 'shirt') {
+      merch.shirtQty = Math.max(0, Math.min(MERCH_STOCK, merch.shirtQty + parseInt(b.dataset.d, 10)));
+      document.getElementById('q-shirt').textContent = merch.shirtQty;
+    } else {
+      merch.toteQty = Math.max(0, Math.min(MERCH_STOCK, merch.toteQty + parseInt(b.dataset.d, 10)));
+      document.getElementById('q-tote').textContent = merch.toteQty;
+    }
     syncKitUI();
     update();
   });
@@ -480,7 +622,7 @@ function refreshSubmit() {
   const needProof = metodo && metodo.value === 'Depósito o transferencia' && !file;
   const btn = document.getElementById('submitBtn');
   const err = document.getElementById('error');
-  btn.disabled = !stockAvailable || needProof;
+  btn.disabled = (!stockAvailable && merchQty() === 0) || needProof;
   if (needProof) {
     err.textContent = 'Sube la foto de tu comprobante para poder enviar el pedido.';
     err.classList.remove('hidden');
@@ -492,13 +634,13 @@ document.getElementById('submitBtn').addEventListener('click', () => {
   const err = document.getElementById('error');
   err.classList.add('hidden');
   const t = totalBeers();
-  if (t === 0) { err.textContent = 'Elige al menos una cerveza.'; err.classList.remove('hidden'); return; }
+  if (t === 0 && merchQty() === 0) { err.textContent = 'Elige al menos una cerveza o un artículo de merch.'; err.classList.remove('hidden'); return; }
   const nombre = document.getElementById('nombre').value.trim();
   const telefono = document.getElementById('telefono').value.trim();
   const direccion = document.getElementById('direccion').value.trim();
   if (!nombre || !telefono || !direccion) { err.textContent = 'Faltan nombre, teléfono o dirección.'; err.classList.remove('hidden'); return; }
   const modo = getModo();
-  if (modo === 'domicilio' && !kitSelected && t <= 1) { err.textContent = 'Con 1 cerveza la entrega es solo en metro.'; err.classList.remove('hidden'); return; }
+  if (modo === 'domicilio' && !kitSelected && t <= 1 && merchQty() === 0) { err.textContent = 'Con 1 cerveza la entrega es solo en metro.'; err.classList.remove('hidden'); return; }
   const metodo = document.querySelector('input[name=metodo]:checked').value;
   if (metodo === 'Efectivo a contraentrega' && modo !== 'metro') { err.textContent = 'El pago en efectivo solo está disponible para entrega en metro.'; err.classList.remove('hidden'); return; }
   const file = document.getElementById('proof').files[0];
@@ -518,6 +660,12 @@ document.getElementById('submitBtn').addEventListener('click', () => {
       Juliete: kitSelected ? 1 : qty.Juliete,
       SleepyCat: kitSelected ? 1 : qty.SleepyCat,
       kit: kitSelected,
+      playeraTalla: merch.shirtQty > 0 ? merch.shirtSize : '',
+      playeraQty: merch.shirtQty,
+      toteColor: merch.toteQty > 0 ? merch.toteColor : '',
+      toteQty: merch.toteQty,
+      merchSubtotal: merchSubtotal(),
+      descuentoPromo: bundleDiscount(),
       distanciaESM: zoneState.distanceESM,
       distanciaCentro: zoneState.distanceKm,
       primerPedido: firstOrder === true,
@@ -531,8 +679,12 @@ document.getElementById('submitBtn').addEventListener('click', () => {
         document.getElementById('form').classList.add('hidden');
         const s = document.getElementById('success');
         s.classList.remove('hidden');
+        const merchTxt = (res.merch && (res.merch.playeraQty > 0 || res.merch.toteQty > 0))
+          ? '<br>Merch: ' + [res.merch.playeraQty > 0 ? ('Playera negra ' + res.merch.playeraTalla + ' × ' + res.merch.playeraQty) : null,
+              res.merch.toteQty > 0 ? ('Totebag ' + res.merch.toteColor + ' × ' + res.merch.toteQty) : null].filter(Boolean).join(', ') : '';
+        const beerTxt = res.kit ? 'Kit degustación (4 cervezas)' : (res.totalBeers > 0 ? res.totalBeers + ' cervezas' : 'Merch');
         document.getElementById('successText').innerHTML =
-          '<b>' + (res.kit ? 'Kit degustación (4 cervezas)' : res.totalBeers + ' cervezas') + ' — Total: $' + res.total + '</b><br>Entrega estimada: <b>' + res.delivery + '</b>' +
+          '<b>' + beerTxt + merchTxt + ' — Total: ' + fmtMoney(res.total) + '</b><br>Entrega estimada: <b>' + res.delivery + '</b>' +
           (modo === 'metro' ? '<br>Recoge tu pedido en <b>' + getMetroStation() + '</b>. Te escribiremos para coordinar el día y la hora.' : '') +
           (res.metodo === 'Tarjeta débito o crédito' ? '<br>Te escribiremos para enviarte el link de pago.' : '') +
           (res.metodo === 'Depósito o transferencia' ? '<br>Verificaremos tu comprobante.' : '');
