@@ -111,7 +111,7 @@
         <div class="info">
           <b>Totebag</b>
           <span>Frente: “A la cheve y a tus besos les rezo”. Reverso: manos en plegaria.</span>
-          <span class="price">$150</span>
+          <span class="price">$180</span>
           <div class="thumb2"><img src="merch-tote-negra-manos.png" alt="Totebag negra, reverso con las manos en plegaria"><img src="merch-tote-mezclilla-frase.png" alt="Totebag mezclilla, frente con la frase"><img src="merch-tote-mezclilla-manos.png" alt="Totebag mezclilla, reverso con las manos en plegaria"></div>
           <div class="size-row">
             <span>Negra:</span>
@@ -125,7 +125,7 @@
           </div>
         </div>
       </div>
-      <p class="sub" style="margin:12px 0 0;">Promo: llévate <b>1 playera + 1 totebag + 2 chelas</b> y te damos <b>15% de descuento</b> en ese paquete (−$85.50). Se aplica la promoción que más te convenga, no se suman.</p>
+      <p class="sub" style="margin:12px 0 0;">Promo: llévate <b>1 playera + 1 totebag + 2 chelas</b> y te damos <b>15% de descuento</b> en ese paquete (−$90.00). Se aplica la promoción que más te convenga, no se suman.</p>
     </div>
 
     <div class="card">
@@ -217,11 +217,11 @@ let firstOrder = null; // null = sin verificar, true = primer pedido, false = ya
 let addressReady = false;
 let metroChosenByUser = false; // true solo si el cliente eligió metro teniendo domicilio disponible
 
-// ---- Merch: playeras ($250) y totebags ($150) ----
+// ---- Merch: playeras ($250) y totebags ($180) ----
 // Stock en exhibición: 3 por variante (en físico hay 1 de cada una;
 // las demás se hacen dentro de los 3 días hábiles de entrega).
-const SHIRT_PRICE = 250, TOTE_PRICE = 150, MERCH_STOCK = 3;
-const BUNDLE_DISCOUNT = 85.50; // 15% de (250 + 150 + 2 x 85)
+const SHIRT_PRICE = 250, TOTE_PRICE = 180, MERCH_STOCK = 3;
+const BUNDLE_DISCOUNT = 90.00; // 15% de (250 + 180 + 2 x 85)
 const merch = { shirtL: 0, shirtXL: 0, toteNegra: 0, toteMezclilla: 0 };
 function shirtQty() { return merch.shirtL + merch.shirtXL; }
 function toteQty() { return merch.toteNegra + merch.toteMezclilla; }
